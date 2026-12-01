@@ -1,1029 +1,233 @@
 <div class="page dashboard-page">
-
-  <!-- =====================================
-       CABEÇALHO
-  ====================================== -->
-
   <header class="page-header">
-
     <div>
-
-      <span class="eyebrow">
-        VISÃO GERENCIAL
-      </span>
-
-      <h1>
-        Dashboard
-      </h1>
-
-
-      @if (
-        fazendaContext.fazendaAtiva();
-        as fazenda
-      ) {
-
-        <p>
-          Indicadores produtivos da
-          <strong>
-            {{ fazenda.nome }}
-          </strong>.
-        </p>
-
-      } @else {
-
-        <p>
-          Selecione uma fazenda para visualizar
-          seus indicadores produtivos.
-        </p>
-
-      }
-
+      <span class="eyebrow">VISÃO GERAL</span>
+      <h1>Dashboard</h1>
+      <p>
+        Um retrato do plantel e das pastagens de
+        <strong>{{ fazendaContext.fazendaAtiva()?.nome ?? 'sua fazenda' }}</strong
+        >.
+      </p>
     </div>
-
   </header>
 
-
-  <!-- =====================================
-       ERRO
-  ====================================== -->
-
   @if (errorMessage()) {
-
-    <div
-      class="alert-error"
-      role="alert"
-    >
-
-      <mat-icon>
-        error_outline
-      </mat-icon>
-
-      <span>
-        {{ errorMessage() }}
-      </span>
-
-      <button
-        type="button"
-        aria-label="Fechar aviso"
-        (click)="limparErro()"
-      >
-        <mat-icon>
-          close
-        </mat-icon>
-      </button>
-
+    <div class="alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon><span>{{ errorMessage() }}</span>
     </div>
-
   }
-
-
-  <!-- =====================================
-       LOADING
-  ====================================== -->
-
   @if (loading()) {
-
-    <section
-      class="loading-state"
-      role="status"
-    >
-
+    <section class="loading-state" role="status">
       <div class="loader"></div>
-
-      <p>
-        Carregando indicadores...
-      </p>
-
+      <p>Carregando indicadores...</p>
     </section>
-
-  }
-
-
-  <!-- =====================================
-       SEM FAZENDA
-  ====================================== -->
-
-  @else if (
-    !fazendaContext.fazendaAtivaId()
-  ) {
-
+  } @else if (!fazendaContext.fazendaAtivaId()) {
     <section class="empty-state">
+      <h2>Nenhuma fazenda selecionada</h2>
+      <p>Escolha uma propriedade no topo da página.</p>
+    </section>
+  } @else if (dashboard(); as dados) {
+    <section class="kpi-grid" aria-label="Principais indicadores">
+      <article class="kpi-card">
+        <div class="kpi-icon animals"><mat-icon>pets</mat-icon></div>
+        <div class="kpi-content">
+          <span>Animais ativos</span><strong>{{ dados.animaisAtivos }}</strong
+          ><small>de {{ dados.totalAnimais }} cadastrados</small>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon weight"><mat-icon>monitor_weight</mat-icon></div>
+        <div class="kpi-content">
+          <span>Peso médio atual</span
+          ><strong>{{ dados.pesoMedioAtual | number: '1.0-1' }} <small>kg</small></strong
+          ><small>Média dos animais ativos</small>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon herds"><mat-icon>groups</mat-icon></div>
+        <div class="kpi-content">
+          <span>Rebanhos</span><strong>{{ dados.totalRebanhos }}</strong
+          ><small>Lotes cadastrados</small>
+        </div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-icon performance"><mat-icon>grass</mat-icon></div>
+        <div class="kpi-content">
+          <span>Área de pasto mapeada</span
+          ><strong>
+            @if (pastagens(); as pastos) {
+              {{ pastos.areaTotalHa | number: '1.0-2' }} <small>ha</small>
+            } @else {
+              —
+            }</strong
+          ><small>Somente piquetes de pasto</small>
+        </div>
+      </article>
+    </section>
 
-      <div class="empty-icon">
-
-        <mat-icon>
-          dashboard
-        </mat-icon>
-
+    <section class="dashboard-card pasture-overview" aria-label="Resumo das pastagens">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">USO DOS PASTOS</span>
+          <h2>Lotação atual da fazenda</h2>
+          <p>Animais dos rebanhos vinculados aos piquetes de pasto.</p>
+        </div>
+        <mat-icon>fence</mat-icon>
       </div>
-
-      <h2>
-        Nenhuma fazenda selecionada
-      </h2>
-
-      <p>
-        Escolha uma propriedade no topo da
-        página para visualizar os indicadores
-        do plantel.
-      </p>
-
-    </section>
-
-  }
-
-
-  <!-- =====================================
-       DASHBOARD
-  ====================================== -->
-
-  @else if (
-    dashboard();
-    as dados
-  ) {
-
-    <!-- =================================
-         KPIs
-    ================================== -->
-
-    <section
-      class="kpi-grid"
-      aria-label="Principais indicadores"
-    >
-
-      <!-- ANIMAIS ATIVOS -->
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon animals">
-
-          <mat-icon>
-            pets
-          </mat-icon>
-
-        </div>
-
-
-        <div class="kpi-content">
-
-          <span>
-            Animais ativos
-          </span>
-
-          <strong>
-            {{ dados.animaisAtivos }}
-          </strong>
-
-          <small>
-            de {{ dados.totalAnimais }}
-            animais cadastrados
-          </small>
-
-        </div>
-
-      </article>
-
-
-      <!-- PESO MÉDIO -->
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon weight">
-
-          <mat-icon>
-            monitor_weight
-          </mat-icon>
-
-        </div>
-
-
-        <div class="kpi-content">
-
-          <span>
-            Peso médio atual
-          </span>
-
-          <strong>
-
-            {{
-              dados.pesoMedioAtual
-                | number:'1.0-2'
-            }}
-
-            <small>
-              kg
-            </small>
-
-          </strong>
-
-          <small>
-            Média dos animais ativos
-          </small>
-
-        </div>
-
-      </article>
-
-
-      <!-- GMD MÉDIO -->
-
-      @if (
-        desempenho();
-        as performance
-      ) {
-
-        <article class="kpi-card performance-kpi">
-
-          <div class="kpi-icon performance">
-
-            <mat-icon>
-              query_stats
-            </mat-icon>
-
-          </div>
-
-
-          <div class="kpi-content">
-
-            <span>
-              GMD médio
-            </span>
-
-            <strong>
-
-              @if (
-                performance.gmdMedioKgDia !== null
-              ) {
-
-                {{
-                  performance.gmdMedioKgDia
-                    | number:'1.0-2':'pt-BR'
+      @if (pastagens(); as pastos) {
+        @if (pastos.piquetes.length > 0) {
+          <div class="pasture-summary">
+            <div class="pasture-primary">
+              <span>Lotação média</span
+              ><strong data-testid="lotacao-media"
+                >{{ pastos.uaPorHa === null ? '—' : (pastos.uaPorHa | number: '1.0-2') }}
+                <small>UA/ha</small></strong
+              >
+              <p>Peso vivo total ÷ 450 ÷ área de pasto</p>
+            </div>
+            <div>
+              <span>Animais a pasto</span><strong>{{ pastos.animais }}</strong
+              ><small
+                >{{
+                  pastos.cabecasPorHa === null ? '—' : (pastos.cabecasPorHa | number: '1.0-2')
                 }}
-
-                <small>
-                  kg/dia
-                </small>
-
-              } @else {
-
-                —
-
-              }
-
-            </strong>
-
-            <small>
-              {{ performance.animaisComGmd }}
-              animal(is) com cálculo válido
-            </small>
-
+                cabeças/ha</small
+              >
+            </div>
+            <div>
+              <span>Piquetes com animais</span
+              ><strong
+                >{{ pastos.ocupados }} <small>/ {{ pastos.piquetes.length }}</small></strong
+              ><small>{{ pastos.semAnimais }} sem animais vinculados</small>
+            </div>
+            <div>
+              <span>Pasto sem animais</span
+              ><strong>{{ pastos.areaSemAnimaisHa | number: '1.0-2' }} <small>ha</small></strong
+              ><small>Conforme os vínculos atuais</small>
+            </div>
           </div>
-
-        </article>
-
+          <p class="pasture-note">
+            A média considera todos os piquetes de pasto mapeados, inclusive os sem animais. 1 UA =
+            450 kg de peso vivo. Não indica capacidade de suporte.
+          </p>
+        } @else {
+          <div class="card-empty">
+            <mat-icon>grass</mat-icon>
+            <p>Cadastre piquetes de pasto e vincule os rebanhos para acompanhar a lotação.</p>
+          </div>
+        }
+      } @else {
+        <div class="card-empty">
+          <mat-icon>map</mat-icon>
+          <p>
+            Dados de pastagem indisponíveis. Confira a delimitação da fazenda em Gestão da fazenda e
+            tente novamente.
+          </p>
+        </div>
       }
-
-
-      <!-- REBANHOS -->
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon herds">
-
-          <mat-icon>
-            groups
-          </mat-icon>
-
-        </div>
-
-
-        <div class="kpi-content">
-
-          <span>
-            Rebanhos
-          </span>
-
-          <strong>
-            {{ dados.totalRebanhos }}
-          </strong>
-
-          <small>
-            Lotes cadastrados
-          </small>
-
-        </div>
-
-      </article>
-
-
-      <!-- PESAGENS -->
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon weighing">
-
-          <mat-icon>
-            scale
-          </mat-icon>
-
-        </div>
-
-
-        <div class="kpi-content">
-
-          <span>
-            Pesagens
-          </span>
-
-          <strong>
-            {{ dados.totalPesagens }}
-          </strong>
-
-          <small>
-            Registros realizados
-          </small>
-
-        </div>
-
-      </article>
-
+      <div class="pasture-links">
+        <a routerLink="/app/fazenda/area">Gerenciar piquetes <mat-icon>arrow_forward</mat-icon></a
+        ><a routerLink="/app/desempenho"
+          >Comparar lotação e ganho <mat-icon>arrow_forward</mat-icon></a
+        >
+      </div>
     </section>
-
-
-    <!-- =================================
-         GRÁFICOS SUPERIORES
-    ================================== -->
 
     <div class="dashboard-grid">
-
-      <!-- ===============================
-           SITUAÇÃO DO PLANTEL
-      ================================ -->
-
       <section class="dashboard-card status-card">
-
         <div class="card-header">
-
           <div>
-
-            <span class="eyebrow">
-              PLANTEL
-            </span>
-
-            <h2>
-              Situação dos animais
-            </h2>
-
-            <p>
-              Distribuição atual dos animais
-              cadastrados na propriedade.
-            </p>
-
+            <span class="eyebrow">PLANTEL</span>
+            <h2>Situação dos animais</h2>
+            <p>Distribuição dos animais cadastrados.</p>
           </div>
-
-          <mat-icon>
-            donut_large
-          </mat-icon>
-
+          <mat-icon>donut_large</mat-icon>
         </div>
-
-
-        @if (
-          dados.totalAnimais > 0
-        ) {
-
+        @if (dados.totalAnimais > 0) {
           <div class="status-chart-layout">
-
-            <!-- GRÁFICO -->
-
             <div class="donut-wrapper">
-
-              <div
-                echarts
-                [options]="graficoSituacao()"
-                class="chart chart-donut"
-              >
-              </div>
-
-
+              <div echarts [options]="graficoSituacao()" class="chart chart-donut"></div>
               <div class="donut-center">
-
-                <strong>
-                  {{ dados.totalAnimais }}
-                </strong>
-
-                <span>
-                  animais
-                </span>
-
+                <strong>{{ dados.totalAnimais }}</strong
+                ><span>animais</span>
               </div>
-
             </div>
-
-
-            <!-- LEGENDA -->
-
             <div class="status-legend">
-
-              <!-- ATIVOS -->
-
               <div class="legend-item">
-
-                <span
-                  class="legend-color active"
-                ></span>
-
+                <span class="legend-color active"></span>
                 <div>
-
-                  <span>
-                    Ativos
-                  </span>
-
-                  <strong>
-                    {{ dados.animaisAtivos }}
-                  </strong>
-
+                  <span>Ativos</span><strong>{{ dados.animaisAtivos }}</strong>
                 </div>
-
-                <small>
-                  {{
-                    percentualSituacao(
-                      dados.animaisAtivos
-                    )
-                  }}%
-                </small>
-
+                <small>{{ percentualSituacao(dados.animaisAtivos) }}%</small>
               </div>
-
-
-              <!-- INATIVOS -->
-
               <div class="legend-item">
-
-                <span
-                  class="legend-color inactive"
-                ></span>
-
+                <span class="legend-color inactive"></span>
                 <div>
-
-                  <span>
-                    Inativos
-                  </span>
-
-                  <strong>
-                    {{ dados.animaisInativos }}
-                  </strong>
-
+                  <span>Inativos</span><strong>{{ dados.animaisInativos }}</strong>
                 </div>
-
-                <small>
-                  {{
-                    percentualSituacao(
-                      dados.animaisInativos
-                    )
-                  }}%
-                </small>
-
+                <small>{{ percentualSituacao(dados.animaisInativos) }}%</small>
               </div>
-
-
-              <!-- VENDIDOS -->
-
               <div class="legend-item">
-
-                <span
-                  class="legend-color sold"
-                ></span>
-
+                <span class="legend-color sold"></span>
                 <div>
-
-                  <span>
-                    Vendidos
-                  </span>
-
-                  <strong>
-                    {{ dados.animaisVendidos }}
-                  </strong>
-
+                  <span>Vendidos</span><strong>{{ dados.animaisVendidos }}</strong>
                 </div>
-
-                <small>
-                  {{
-                    percentualSituacao(
-                      dados.animaisVendidos
-                    )
-                  }}%
-                </small>
-
+                <small>{{ percentualSituacao(dados.animaisVendidos) }}%</small>
               </div>
-
-
-              <!-- MORTOS -->
-
               <div class="legend-item">
-
-                <span
-                  class="legend-color dead"
-                ></span>
-
+                <span class="legend-color dead"></span>
                 <div>
-
-                  <span>
-                    Mortos
-                  </span>
-
-                  <strong>
-                    {{ dados.animaisMortos }}
-                  </strong>
-
+                  <span>Mortos</span><strong>{{ dados.animaisMortos }}</strong>
                 </div>
-
-                <small>
-                  {{
-                    percentualSituacao(
-                      dados.animaisMortos
-                    )
-                  }}%
-                </small>
-
+                <small>{{ percentualSituacao(dados.animaisMortos) }}%</small>
               </div>
-
             </div>
-
           </div>
-
+        } @else {
+          <div class="card-empty"><p>Nenhum animal cadastrado.</p></div>
         }
-
-        @else {
-
-          <div class="card-empty">
-
-            <mat-icon>
-              pets
-            </mat-icon>
-
-            <p>
-              Nenhum animal cadastrado.
-            </p>
-
-          </div>
-
-        }
-
       </section>
-
-
-      <!-- ===============================
-           REBANHOS
-      ================================ -->
-
       <section class="dashboard-card herd-chart-card">
-
         <div class="card-header">
-
           <div>
-
-            <span class="eyebrow">
-              REBANHOS
-            </span>
-
-            <h2>
-              Distribuição do plantel
-            </h2>
-
-            <p>
-              Quantidade de animais
-              cadastrados em cada rebanho.
-            </p>
-
+            <span class="eyebrow">REBANHOS</span>
+            <h2>Distribuição do plantel</h2>
+            <p>Quantidade de animais em cada rebanho.</p>
           </div>
-
-          <mat-icon>
-            bar_chart
-          </mat-icon>
-
+          <mat-icon>bar_chart</mat-icon>
         </div>
-
-
-        @if (
-          dados.rebanhos.length > 0
-        ) {
-
-          <div
-            echarts
-            [options]="graficoRebanhos()"
-            class="chart chart-herds"
-          >
-          </div>
-
+        @if (dados.rebanhos.length > 0) {
+          <div echarts [options]="graficoRebanhos()" class="chart chart-herds"></div>
+        } @else {
+          <div class="card-empty"><p>Nenhum rebanho cadastrado.</p></div>
         }
-
-        @else {
-
-          <div class="card-empty">
-
-            <mat-icon>
-              groups
-            </mat-icon>
-
-            <p>
-              Nenhum rebanho cadastrado.
-            </p>
-
-          </div>
-
-        }
-
       </section>
-
     </div>
 
-
-    <!-- =================================
-         EVOLUÇÃO DO PESO
-    ================================== -->
-
     <section class="dashboard-card evolution-card">
-
       <div class="card-header">
-
         <div>
-
-          <span class="eyebrow">
-            DESEMPENHO
-          </span>
-
-          <h2>
-            Evolução do peso médio
-          </h2>
-
-          <p>
-            Média das pesagens registradas
-            nos últimos meses.
-          </p>
-
+          <span class="eyebrow">PESAGENS</span>
+          <h2>Evolução do peso médio</h2>
+          <p>Média das pesagens registradas por mês; a composição dos animais pode variar.</p>
         </div>
-
-        <mat-icon>
-          trending_up
-        </mat-icon>
-
+        <mat-icon>trending_up</mat-icon>
       </div>
-
-
-      @if (
-        dados.evolucaoPeso.length > 0
-      ) {
-
-        <div
-          echarts
-          [options]="graficoEvolucaoPeso()"
-          class="chart chart-evolution"
-        >
-        </div>
-
+      @if (dados.evolucaoPeso.length > 0) {
+        <div echarts [options]="graficoEvolucaoPeso()" class="chart chart-evolution"></div>
+      } @else {
+        <div class="card-empty"><p>Registre pesagens para acompanhar a evolução do peso.</p></div>
       }
-
-      @else {
-
-        <div class="card-empty">
-
-          <mat-icon>
-            monitor_weight
-          </mat-icon>
-
-          <p>
-            Ainda não há dados suficientes
-            para mostrar a evolução do peso.
-          </p>
-
-        </div>
-
-      }
-
     </section>
-
-
-    <!-- =================================
-         TABELA POR REBANHO
-    ================================== -->
-
-    <section class="dashboard-card herd-performance">
-
-      <div class="card-header">
-
-        <div>
-
-          <span class="eyebrow">
-            COMPARATIVO
-          </span>
-
-          <h2>
-            Desempenho por rebanho
-          </h2>
-
-          <p>
-            Visão detalhada dos principais
-            indicadores de cada lote.
-          </p>
-
-        </div>
-
-        <mat-icon>
-          analytics
-        </mat-icon>
-
-      </div>
-
-
-      @if (
-        dados.rebanhos.length > 0
-      ) {
-
-        <div class="table-wrapper">
-
-          <table>
-
-            <thead>
-
-              <tr>
-
-                <th>
-                  Rebanho
-                </th>
-
-                <th class="numeric">
-                  Animais
-                </th>
-
-                <th class="numeric">
-                  Ativos
-                </th>
-
-                <th class="numeric">
-                  % ativos
-                </th>
-
-                <th class="numeric">
-                  Peso médio
-                </th>
-
-                <th class="numeric">
-                  GMD médio
-                </th>
-
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              @for (
-                rebanho of dados.rebanhos;
-                track rebanho.rebanhoId
-              ) {
-
-                <tr>
-
-                  <td>
-
-                    <div class="herd-name">
-
-                      <span class="herd-marker">
-                      </span>
-
-                      <strong>
-                        {{ rebanho.nome }}
-                      </strong>
-
-                    </div>
-
-                  </td>
-
-
-                  <td class="numeric">
-
-                    {{
-                      rebanho.quantidadeAnimais
-                    }}
-
-                  </td>
-
-
-                  <td class="numeric">
-
-                    {{
-                      rebanho.animaisAtivos
-                    }}
-
-                  </td>
-
-
-                  <td class="numeric">
-
-                    @if (
-                      rebanho.quantidadeAnimais > 0
-                    ) {
-
-                      {{
-                        (
-                          rebanho.animaisAtivos /
-                          rebanho.quantidadeAnimais
-                        ) * 100
-                          | number:'1.0-0'
-                      }}%
-
-                    } @else {
-
-                      —
-
-                    }
-
-                  </td>
-
-
-                  <td class="numeric">
-
-                    @if (
-                      rebanho.animaisAtivos > 0
-                    ) {
-
-                      <strong>
-
-                        {{
-                          rebanho.pesoMedio
-                            | number:'1.0-2'
-                        }}
-
-                        kg
-
-                      </strong>
-
-                    } @else {
-
-                      —
-
-                    }
-
-                  </td>
-
-
-                  <td class="numeric">
-
-                    @let gmd =
-                      gmdRebanho(
-                        rebanho.rebanhoId
-                      );
-
-                    @if (
-                      gmd !== null
-                    ) {
-
-                      <strong
-                        class="gmd-value"
-                        [class.negative]="
-                          gmd < 0
-                        "
-                      >
-                        {{
-                          gmd
-                            | number:'1.0-2':'pt-BR'
-                        }}
-                        kg/d
-                      </strong>
-
-                    } @else {
-
-                      —
-
-                    }
-
-                  </td>
-
-                </tr>
-
-              }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      }
-
-      @else {
-
-        <div class="card-empty">
-
-          <mat-icon>
-            groups
-          </mat-icon>
-
-          <p>
-            Nenhum rebanho disponível
-            para comparação.
-          </p>
-
-        </div>
-
-      }
-
-    </section>
-
-
-    @if (
-      desempenho();
-      as performance
-    ) {
-
-      <a
-        routerLink="/app/desempenho"
-        class="performance-cta"
-      >
-
-        <div class="performance-cta-icon">
-          <mat-icon>query_stats</mat-icon>
-        </div>
-
-        <div>
-
-          <span class="eyebrow">
-            ANÁLISE PRODUTIVA
-          </span>
-
-          <strong>
-            Aprofundar desempenho do plantel
-          </strong>
-
-          <p>
-            Veja ranking de GMD, alertas,
-            projeções e comparação entre rebanhos.
-          </p>
-
-        </div>
-
-        <div class="performance-cta-summary">
-
-          <span>
-            {{ performance.totalAlertas }}
-            alerta(s)
-          </span>
-
-          <mat-icon>
-            arrow_forward
-          </mat-icon>
-
-        </div>
-
-      </a>
-
-    }
-
-
-    <!-- =================================
-         RODAPÉ
-    ================================== -->
-
     <footer class="dashboard-footer">
-
-      <mat-icon>
-        schedule
-      </mat-icon>
-
-
-      @if (
-        dados.ultimaPesagem
-      ) {
-
-        <span>
-
-          Última pesagem registrada em
-
-          <strong>
-
-            {{
-              dados.ultimaPesagem
-                | date:'dd/MM/yyyy HH:mm'
-            }}
-
-          </strong>
-
-        </span>
-
-      }
-
-      @else {
-
-        <span>
-          Nenhuma pesagem registrada
-          nesta fazenda.
-        </span>
-
-      }
-
+      <mat-icon>schedule</mat-icon
+      ><span
+        >{{ dados.totalPesagens }} pesagens registradas.
+        @if (dados.ultimaPesagem) {
+          Último registro em <strong>{{ dados.ultimaPesagem | date: 'dd/MM/yyyy HH:mm' }}</strong
+          >.
+        }
+      </span>
     </footer>
-
   }
-
 </div>

@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:pastagens": "vitest run src/app/core/area-manejo/models/analise-pastagens.spec.ts --environment node",
     "test:alertas": "ng test --watch=false --ts-config=tsconfig.alertas.spec.json --include=src/app/pages/alertas/alertas.spec.ts"
   },
   "private": true,

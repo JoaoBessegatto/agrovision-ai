@@ -46,13 +46,9 @@ import {
   DashboardResponse
 } from '../../core/dashboard/models/dashboard-response';
 
-import {
-  DesempenhoService
-} from '../../core/desempenho/services/desempenho.service';
-
-import {
-  DesempenhoFazenda
-} from '../../core/desempenho/models/desempenho';
+import { AreaManejoService } from '../../core/area-manejo/services/area-manejo.service';
+import { ResumoAreasManejo } from '../../core/area-manejo/models/area-manejo';
+import { analisarPastagens } from '../../core/area-manejo/models/analise-pastagens';
 
 
 @Component({
@@ -76,8 +72,7 @@ export class Dashboard {
   private readonly dashboardService =
     inject(DashboardService);
 
-  private readonly desempenhoService =
-    inject(DesempenhoService);
+  private readonly areaManejoService = inject(AreaManejoService);
 
 
   readonly fazendaContext =
@@ -90,10 +85,11 @@ export class Dashboard {
       null
     );
 
-  readonly desempenho =
-    signal<DesempenhoFazenda | null>(
-      null
-    );
+  readonly areas = signal<ResumoAreasManejo | null>(null);
+  readonly pastagens = computed(() => {
+    const areas = this.areas();
+    return areas ? analisarPastagens(areas.areas) : null;
+  });
 
 
   readonly loading =
@@ -658,9 +654,7 @@ export class Dashboard {
         null
       );
 
-      this.desempenho.set(
-        null
-      );
+      this.areas.set(null);
 
 
       this.errorMessage.set(
@@ -692,16 +686,16 @@ export class Dashboard {
                 fazendaId
               ),
 
-          desempenho:
-            this.desempenhoService
-              .buscarPorFazenda(
+          areas:
+            this.areaManejoService
+              .listarResumo(
                 fazendaId
               )
               .pipe(
                 catchError(error => {
 
                   console.error(
-                    'Erro ao carregar GMD no dashboard:',
+                    'Erro ao carregar pastagens no dashboard:',
                     error
                   );
 
@@ -749,9 +743,7 @@ export class Dashboard {
                 response.dashboard
               );
 
-              this.desempenho.set(
-                response.desempenho
-              );
+              this.areas.set(response.areas);
 
             },
 
@@ -794,20 +786,6 @@ export class Dashboard {
 
     });
 
-  }
-
-
-  gmdRebanho(
-    rebanhoId: string
-  ): number | null {
-
-    return this.desempenho()
-      ?.rebanhos
-      .find(
-        item =>
-          item.rebanhoId === rebanhoId
-      )
-      ?.gmdMedioKgDia ?? null;
   }
 
 

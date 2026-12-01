@@ -1,1434 +1,311 @@
-<div class="performance-page">
-
+<div class="page performance-page">
   <header class="page-header">
-
     <div class="page-heading">
-
-      <span class="eyebrow">
-        ANÁLISE PRODUTIVA
-      </span>
-
-      <h1>
-        Desempenho
-      </h1>
-
-      @if (
-        fazendaContext.fazendaAtiva();
-        as fazenda
-      ) {
-
-        <p>
-          Acompanhe ganho de peso, evolução dos lotes
-          e animais que precisam de atenção na
-          <strong>{{ fazenda.nome }}</strong>.
-        </p>
-
-      } @else {
-
-        <p>
-          Selecione uma fazenda para analisar
-          o desempenho do plantel.
-        </p>
-
-      }
-
+      <span class="eyebrow">PASTAGEM E RESULTADO</span>
+      <h1>Desempenho</h1>
+      <p>
+        Compare o uso dos piquetes e o ganho de peso dos rebanhos de
+        <strong>{{ fazendaContext.fazendaAtiva()?.nome ?? 'sua fazenda' }}</strong
+        >.
+      </p>
     </div>
-
-
-    <div class="formula-card">
-
-      <div class="formula-icon">
-        <mat-icon>calculate</mat-icon>
-      </div>
-
-      <div>
-        <span>Como calculamos o GMD</span>
-
-        <strong>
-          (peso atual − peso anterior) ÷ dias
-        </strong>
-
-        <small>
-          Resultado em quilogramas por dia
-        </small>
-      </div>
-
-    </div>
-
-  </header>
-
-
-  @if (errorMessage()) {
-
-    <div
-      class="alert-error"
-      role="alert"
-    >
-
-      <mat-icon>
-        error_outline
-      </mat-icon>
-
-      <span>
-        {{ errorMessage() }}
-      </span>
-
-      <button
-        type="button"
-        aria-label="Fechar erro"
-        (click)="limparErro()"
-      >
-        <mat-icon>close</mat-icon>
+    @if (fazendaContext.fazendaAtivaId()) {
+      <button class="refresh-button" type="button" (click)="atualizar()" [disabled]="loading()">
+        <mat-icon>refresh</mat-icon>Atualizar
       </button>
-
-    </div>
-
-  }
-
-
+    }
+  </header>
   @if (loading()) {
-
-    <section class="loading-state">
-
+    <section class="loading-state" role="status">
       <div class="loader"></div>
-
-      <h2>
-        Calculando desempenho
-      </h2>
-
-      <p>
-        Organizando pesagens e indicadores
-        da fazenda selecionada.
-      </p>
-
+      <p>Relacionando piquetes, rebanhos e pesagens...</p>
     </section>
-
-  } @else if (
-    !fazendaContext.fazendaAtivaId()
-  ) {
-
+  } @else if (!fazendaContext.fazendaAtivaId()) {
     <section class="empty-state">
-
-      <mat-icon>
-        analytics
-      </mat-icon>
-
-      <h2>
-        Nenhuma fazenda selecionada
-      </h2>
-
-      <p>
-        Escolha uma propriedade no topo
-        para visualizar os indicadores produtivos.
-      </p>
-
+      <h2>Nenhuma fazenda selecionada</h2>
+      <p>Escolha uma propriedade no topo da página.</p>
     </section>
-
-  } @else if (
-    dados();
-    as desempenho
-  ) {
-
-    <!-- ========================================
-         KPIs PRINCIPAIS
-    ========================================= -->
-
-    <section
-      class="kpi-grid"
-      aria-label="Resumo do desempenho"
-    >
-
-      <article class="kpi-card featured">
-
-        <div class="kpi-icon">
-          <mat-icon>
-            trending_up
-          </mat-icon>
-        </div>
-
-        <div class="kpi-content">
-
-          <span>
-            GMD médio da fazenda
-          </span>
-
-          <strong>
-
-            @if (
-              desempenho.gmdMedioKgDia !== null
-            ) {
-
-              {{
-                desempenho.gmdMedioKgDia
-                  | number:'1.0-2':'pt-BR'
-              }}
-
-              <small>
-                kg/dia
-              </small>
-
-            } @else {
-
-              —
-
-            }
-
-          </strong>
-
-          <p>
-            {{ desempenho.animaisComGmd }}
-            de {{ desempenho.animaisAtivos }}
-            animais ativos possuem cálculo válido.
-          </p>
-
-        </div>
-
-      </article>
-
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon coverage">
-          <mat-icon>
-            data_usage
-          </mat-icon>
-        </div>
-
-        <div class="kpi-content">
-
-          <span>
-            Cobertura dos dados
-          </span>
-
-          <strong>
-
-            {{
-              desempenho.coberturaGmdPercentual
-                | number:'1.0-1':'pt-BR'
-            }}
-
-            <small>%</small>
-
-          </strong>
-
-          <p>
-            {{ desempenho.animaisSemDados }}
-            animal(is) ainda precisam de uma
-            segunda pesagem válida.
-          </p>
-
-        </div>
-
-      </article>
-
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon gain">
-          <mat-icon>
-            north_east
-          </mat-icon>
-        </div>
-
-        <div class="kpi-content">
-
-          <span>
-            Animais em ganho
-          </span>
-
-          <strong>
-            {{ desempenho.animaisEmGanho }}
-          </strong>
-
-          <p>
-            {{ desempenho.animaisEstaveis }}
-            animal(is) apresentam tendência estável.
-          </p>
-
-        </div>
-
-      </article>
-
-
-      <article class="kpi-card">
-
-        <div class="kpi-icon risk">
-          <mat-icon>
-            warning_amber
-          </mat-icon>
-        </div>
-
-        <div class="kpi-content">
-
-          <span>
-            Animais em perda
-          </span>
-
-          <strong>
-            {{ desempenho.animaisEmPerda }}
-          </strong>
-
-          <p>
-            {{ desempenho.alertasCriticos }}
-            alerta(s) crítico(s) merecem
-            acompanhamento prioritário.
-          </p>
-
-        </div>
-
-      </article>
-
-    </section>
-
-
-    <!-- ========================================
-         PARÂMETROS
-    ========================================= -->
-
-    <section class="parameter-grid">
-
-      <article class="parameter-card">
-
-        <mat-icon>
-          speed
-        </mat-icon>
-
-        <div>
-          <span>
-            Limite de atenção
-          </span>
-
-          <strong>
-            GMD abaixo de
-
-            {{
-              desempenho.gmdMinimoAlertaKgDia
-                | number:'1.0-2':'pt-BR'
-            }}
-
-            kg/dia
-          </strong>
-        </div>
-
-      </article>
-
-
-      <article class="parameter-card">
-
-        <mat-icon>
-          event_busy
-        </mat-icon>
-
-        <div>
-          <span>
-            Pesagem desatualizada
-          </span>
-
-          <strong>
-            {{ desempenho.diasSemPesagemAlerta }}
-            dias sem novo registro
-          </strong>
-        </div>
-
-      </article>
-
-
-      <article class="parameter-card">
-
-        <mat-icon>
-          query_stats
-        </mat-icon>
-
-        <div>
-          <span>
-            Horizontes da estimativa
-          </span>
-
-          <strong>
-            30, 60 e 90 dias
-          </strong>
-        </div>
-
-      </article>
-
-    </section>
-
-
-    <!-- ========================================
-         PROJEÇÃO DE PESO
-    ========================================= -->
-
-    <section class="panel projection-panel">
-
-      <div class="panel-header">
-
-        <div>
-
-          <span class="eyebrow">
-            ESTIMATIVA DE PESO
-          </span>
-
-          <h2>
-            Projeção mantendo o GMD atual
-          </h2>
-
-          <p>
-            Estimativa matemática baseada no peso médio atual
-            e no GMD médio calculado pelas pesagens recentes.
-            Não representa garantia de ganho futuro.
-          </p>
-
-        </div>
-
-        <mat-icon>
-          timeline
-        </mat-icon>
-
+  } @else {
+    @if (erroDesempenho()) {
+      <div class="data-message" role="status">
+        <mat-icon>info_outline</mat-icon>{{ erroDesempenho() }}
       </div>
-
-
-      @if (
-        desempenho.pesoMedioAtualKg !== null &&
-        desempenho.gmdMedioKgDia !== null
-      ) {
-
-        <div class="projection-grid">
-
-          <article class="projection-card current">
-
-            <span>
-              Peso médio atual
-            </span>
-
-            <strong>
-              {{
-                desempenho.pesoMedioAtualKg
-                  | number:'1.0-1':'pt-BR'
-              }}
-              <small>kg</small>
-            </strong>
-
-            <p>
-              Base usada para a estimativa.
-            </p>
-
-          </article>
-
-
-          <article class="projection-card">
-
-            <span>
-              Em 30 dias
-            </span>
-
-            <strong>
-              {{
-                desempenho.pesoProjetado30DiasKg
-                  | number:'1.0-1':'pt-BR'
-              }}
-              <small>kg</small>
-            </strong>
-
-            <p>
-              Mantendo
-              {{
-                desempenho.gmdMedioKgDia
-                  | number:'1.0-2':'pt-BR'
-              }}
-              kg/dia.
-            </p>
-
-          </article>
-
-
-          <article class="projection-card">
-
-            <span>
-              Em 60 dias
-            </span>
-
-            <strong>
-              {{
-                desempenho.pesoProjetado60DiasKg
-                  | number:'1.0-1':'pt-BR'
-              }}
-              <small>kg</small>
-            </strong>
-
-            <p>
-              Extrapolação linear do GMD atual.
-            </p>
-
-          </article>
-
-
-          <article class="projection-card">
-
-            <span>
-              Em 90 dias
-            </span>
-
-            <strong>
-              {{
-                desempenho.pesoProjetado90DiasKg
-                  | number:'1.0-1':'pt-BR'
-              }}
-              <small>kg</small>
-            </strong>
-
-            <p>
-              Horizonte mais longo da estimativa.
-            </p>
-
-          </article>
-
-        </div>
-
-
-        <div class="projection-table-wrap">
-
-          <table class="projection-table">
-
-            <thead>
-              <tr>
-                <th>Rebanho</th>
-                <th class="numeric">Peso atual</th>
-                <th class="numeric">GMD médio</th>
-                <th class="numeric">30 dias</th>
-                <th class="numeric">60 dias</th>
-                <th class="numeric">90 dias</th>
-              </tr>
-            </thead>
-
-            <tbody>
-
-              @for (
-                rebanho of desempenho.rebanhos;
-                track rebanho.rebanhoId
-              ) {
-
-                <tr>
-
-                  <td>
-                    <strong class="herd-name">
-                      {{ rebanho.nome }}
-                    </strong>
-                  </td>
-
-                  <td class="numeric">
-                    @if (
-                      rebanho.pesoMedioAtualKg !== null
-                    ) {
-
-                      {{
-                        rebanho.pesoMedioAtualKg
-                          | number:'1.0-1':'pt-BR'
-                      }}
-                      kg
-
-                    } @else {
-                      —
-                    }
-                  </td>
-
-                  <td class="numeric gmd-cell">
-                    @if (
-                      rebanho.gmdMedioKgDia !== null
-                    ) {
-
-                      <strong
-                        [class.negative]="
-                          rebanho.gmdMedioKgDia < 0
-                        "
-                      >
-                        {{
-                          rebanho.gmdMedioKgDia
-                            | number:'1.0-2':'pt-BR'
-                        }}
-                      </strong>
-                      kg/d
-
-                    } @else {
-                      —
-                    }
-                  </td>
-
-                  <td class="numeric">
-                    @if (
-                      rebanho.pesoProjetado30DiasKg !== null
-                    ) {
-
-                      <strong class="projected-weight">
-                        {{
-                          rebanho.pesoProjetado30DiasKg
-                            | number:'1.0-1':'pt-BR'
-                        }}
-                        kg
-                      </strong>
-
-                    } @else {
-                      —
-                    }
-                  </td>
-
-                  <td class="numeric">
-                    @if (
-                      rebanho.pesoProjetado60DiasKg !== null
-                    ) {
-
-                      <strong class="projected-weight">
-                        {{
-                          rebanho.pesoProjetado60DiasKg
-                            | number:'1.0-1':'pt-BR'
-                        }}
-                        kg
-                      </strong>
-
-                    } @else {
-                      —
-                    }
-                  </td>
-
-                  <td class="numeric">
-                    @if (
-                      rebanho.pesoProjetado90DiasKg !== null
-                    ) {
-
-                      <strong class="projected-weight">
-                        {{
-                          rebanho.pesoProjetado90DiasKg
-                            | number:'1.0-1':'pt-BR'
-                        }}
-                        kg
-                      </strong>
-
-                    } @else {
-                      —
-                    }
-                  </td>
-
-                </tr>
-
-              }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-
-        <div class="projection-note">
-
-          <mat-icon>info_outline</mat-icon>
-
-          <p>
-            A estimativa considera que o GMD médio atual
-            permanecerá constante. Mudanças de dieta, manejo,
-            clima, sanidade e fase produtiva podem alterar
-            o resultado real.
-          </p>
-
-        </div>
-
-      } @else {
-
-        <div class="panel-empty large">
-
-          <mat-icon>monitor_weight</mat-icon>
-
-          <h3>
-            Ainda não é possível projetar o peso
-          </h3>
-
-          <p>
-            São necessárias ao menos duas pesagens válidas
-            para calcular GMD e gerar uma estimativa futura.
-          </p>
-
-        </div>
-
-      }
-
-    </section>
-
-
-    <!-- ========================================
-         GRÁFICOS
-    ========================================= -->
-
-    <section class="panel chart-panel">
-
-      <div class="panel-header chart-header">
-
-        <div>
-
-          <span class="eyebrow">
-            VISUALIZAÇÃO
-          </span>
-
-          <h2>
-            {{ tituloGrafico() }}
-          </h2>
-
-          <p>
-            {{ descricaoGrafico() }}
-          </p>
-
-        </div>
-
-        <mat-icon>
-          monitoring
-        </mat-icon>
-
-      </div>
-
-
-      <div class="chart-toolbar">
-
-        <div class="chart-control-group">
-
-          <span class="control-label">
-            Informação
-          </span>
-
-          <div
-            class="segmented-control"
-            aria-label="Escolher informação do gráfico"
+    }
+    @if (dados(); as desempenho) {
+      <section class="performance-metrics" aria-label="Base da análise de ganho">
+        <article>
+          <span>GMD médio da fazenda</span
+          ><strong>{{ numero(desempenho.gmdMedioKgDia) }} <small>kg/dia</small></strong>
+          <p>{{ desempenho.animaisComGmd }} animais com cálculo válido</p>
+        </article>
+        <article>
+          <span>Cobertura das pesagens</span
+          ><strong
+            >{{ desempenho.coberturaGmdPercentual | number: '1.0-1' }}<small>%</small></strong
           >
-
-            <button
-              type="button"
-              [class.active]="
-                metricaGrafico() === 'GMD'
-              "
-              (click)="selecionarMetrica('GMD')"
-            >
-              GMD
-            </button>
-
-            <button
-              type="button"
-              [class.active]="
-                metricaGrafico() === 'PESO'
-              "
-              (click)="selecionarMetrica('PESO')"
-            >
-              Peso médio
-            </button>
-
-            <button
-              type="button"
-              [class.active]="
-                metricaGrafico() === 'COBERTURA'
-              "
-              (click)="selecionarMetrica('COBERTURA')"
-            >
-              Cobertura
-            </button>
-
-            <button
-              type="button"
-              [class.active]="
-                metricaGrafico() === 'ALERTAS'
-              "
-              (click)="selecionarMetrica('ALERTAS')"
-            >
-              Ocorrências
-            </button>
-
-          </div>
-
-        </div>
-
-
-        @if (
-          metricaGrafico() !== 'ALERTAS'
-        ) {
-
-          <div class="chart-control-group compact">
-
-            <span class="control-label">
-              Formato
-            </span>
-
-            <div
-              class="segmented-control"
-              aria-label="Escolher formato do gráfico"
-            >
-
-              <button
-                type="button"
-                [class.active]="
-                  tipoGrafico() === 'BARRAS'
-                "
-                (click)="
-                  selecionarTipoGrafico('BARRAS')
-                "
-              >
-                <mat-icon>
-                  bar_chart
-                </mat-icon>
-
-                Barras
-              </button>
-
-              <button
-                type="button"
-                [class.active]="
-                  tipoGrafico() === 'LINHA'
-                "
-                (click)="
-                  selecionarTipoGrafico('LINHA')
-                "
-              >
-                <mat-icon>
-                  show_chart
-                </mat-icon>
-
-                Linha
-              </button>
-
-            </div>
-
-          </div>
-
-        }
-
-      </div>
-
-
-      @if (temDadosGrafico()) {
-
-        <div
-          echarts
-          [options]="graficoRebanhos()"
-          class="herd-chart"
-        ></div>
-
-      } @else {
-
-        <div class="panel-empty large">
-
-          <mat-icon>
-            monitor_weight
-          </mat-icon>
-
-          <h3>
-            Ainda não há dados suficientes
-          </h3>
-
-          <p>
-            Registre mais pesagens para liberar
-            esta visualização comparativa.
-          </p>
-
-        </div>
-
-      }
-
-    </section>
-
-
-    <!-- ========================================
-         ALERTAS
-    ========================================= -->
-
-    <section class="panel alerts-panel">
-
+          <p>{{ desempenho.animaisComGmd }} de {{ desempenho.animaisAtivos }} ativos com GMD</p>
+        </article>
+        <article>
+          <span>Comparação entre lotes</span
+          ><strong>{{ rebanhosComGmd().length }} <small>rebanhos</small></strong>
+          <p>Com dados para comparar o ganho diário</p>
+        </article>
+      </section>
+    }
+    <section class="panel pasture-panel">
       <div class="panel-header">
-
         <div>
-
-          <span class="eyebrow">
-            MANEJO
-          </span>
-
-          <h2>
-            Pontos de atenção
-          </h2>
-
-          <p>
-            Situações que merecem revisão com base
-            nas pesagens mais recentes dos animais ativos.
-          </p>
-
+          <span class="eyebrow">PIQUETES DE PASTO</span>
+          <h2>Lotação e ganho por hectare</h2>
+          <p>Compare a concentração de peso vivo e o ganho acompanhado em cada área.</p>
         </div>
-
-        <a class="count-badge" routerLink="/app/alertas">
-          Ver todos os alertas ({{ desempenho.totalAlertas }})
-        </a>
-
+        <a class="text-link" routerLink="/app/fazenda/area"
+          >Gerenciar piquetes <mat-icon>arrow_forward</mat-icon></a
+        >
       </div>
-
-
-      @if (
-        alertasPrioritarios().length === 0
-      ) {
-
-        <div class="panel-empty positive large">
-
-          <mat-icon>
-            task_alt
-          </mat-icon>
-
-          <h3>
-            Nenhum ponto de atenção
-          </h3>
-
-          <p>
-            Os animais ativos não apresentam
-            alertas produtivos neste momento.
-          </p>
-
+      @if (erroPastagens()) {
+        <div class="panel-empty">
+          <mat-icon>map</mat-icon>
+          <p>{{ erroPastagens() }}</p>
         </div>
-
-      } @else {
-
-        <div class="alert-list">
-
-          @for (
-            alerta of alertasPrioritarios();
-            track alerta.tipo + alerta.animalId
-          ) {
-
-            <a
-              class="productive-alert"
-              [class.critical]="
-                alerta.severidade === 'CRITICO'
-              "
-              [class.attention]="
-                alerta.severidade === 'ATENCAO'
-              "
-              [routerLink]="[
-                '/app/animais',
-                alerta.animalId
-              ]"
-            >
-
-              <div class="productive-alert-icon">
-
-                <mat-icon>
-                  {{ iconeAlerta(alerta) }}
-                </mat-icon>
-
+      } @else if (pastagens(); as pastos) {
+        @if (pastos.piquetes.length > 0) {
+          <div class="pasture-layout">
+            <div class="pasture-chart-block">
+              <div class="segmented-control" role="group" aria-label="Indicador por piquete">
+                <button
+                  type="button"
+                  [class.active]="metrica() === 'LOTACAO'"
+                  [attr.aria-pressed]="metrica() === 'LOTACAO'"
+                  (click)="metrica.set('LOTACAO')"
+                >
+                  Lotação · UA/ha
+                </button>
+                <button
+                  type="button"
+                  [class.active]="metrica() === 'GANHO_AREA'"
+                  [attr.aria-pressed]="metrica() === 'GANHO_AREA'"
+                  (click)="metrica.set('GANHO_AREA')"
+                >
+                  Ganho estimado · kg/ha/dia
+                </button>
               </div>
-
-
-              <div class="productive-alert-content">
-
-                <div class="productive-alert-top">
-
-                  <strong>
-                    {{ alerta.identificacaoAnimal }}
-                  </strong>
-
-                  <span>
-                    {{
-                      labelSeveridade(
-                        alerta.severidade
-                      )
-                    }}
-                  </span>
-
+              @if (piquetesNoGrafico().length > 0) {
+                <div class="chart-scroll">
+                  <div
+                    echarts
+                    [options]="graficoPastos()"
+                    [style.height.px]="alturaGraficoPastos()"
+                    class="pasture-chart"
+                    aria-label="Comparativo de piquetes"
+                  ></div>
                 </div>
-
-                <b>
-                  {{ alerta.titulo }}
-                </b>
-
-                <p>
-                  {{ alerta.mensagem }}
-                </p>
-
-                <small>
-                  Rebanho:
-                  {{ alerta.rebanhoNome }}
-                </small>
-
-              </div>
-
-
-              <mat-icon class="go-icon">
-                arrow_forward
-              </mat-icon>
-
-            </a>
-
-          }
-
-        </div>
-
-      }
-
-    </section>
-
-
-    <!-- ========================================
-         RANKINGS
-    ========================================= -->
-
-    <section class="panel ranking-panel">
-
-      <div class="panel-header">
-
-        <div>
-
-          <span class="eyebrow">
-            DESTAQUES
-          </span>
-
-          <h2>
-            Animais com maior GMD
-          </h2>
-
-          <p>
-            Os melhores ritmos de ganho considerando
-            as duas últimas pesagens válidas.
-          </p>
-
-        </div>
-
-        <mat-icon>
-          workspace_premium
-        </mat-icon>
-
-      </div>
-
-
-      <div class="ranking-list">
-
-        @for (
-          animal of desempenho.rankingMelhores;
-          track animal.animalId;
-          let posicao = $index
-        ) {
-
-          <a
-            class="ranking-row"
-            [routerLink]="[
-              '/app/animais',
-              animal.animalId
-            ]"
-          >
-
-            <span class="position">
-              {{ posicao + 1 }}
-            </span>
-
-            <div class="ranking-animal">
-
-              <strong>
-                {{ animal.identificacao }}
-              </strong>
-
-              <small>
-                {{ animal.rebanhoNome }}
-              </small>
-
-            </div>
-
-            <div class="ranking-meta">
-
-              <span>
-                Peso atual
-              </span>
-
-              <strong>
-                {{
-                  animal.pesoAtualKg
-                    | number:'1.0-1':'pt-BR'
-                }}
-                kg
-              </strong>
-
-            </div>
-
-            <div class="ranking-meta">
-
-              <span>
-                Ganho
-              </span>
-
-              <strong>
-                @if (
-                  (animal.ganhoPesoKg ?? 0) > 0
-                ) {
-                  +
-                }
-
-                {{
-                  animal.ganhoPesoKg
-                    | number:'1.0-1':'pt-BR'
-                }}
-                kg
-              </strong>
-
-            </div>
-
-            <div class="ranking-value positive">
-
-              <strong>
-                @if (
-                  (animal.gmdKgDia ?? 0) > 0
-                ) {
-                  +
-                }
-
-                {{
-                  animal.gmdKgDia
-                    | number:'1.0-2':'pt-BR'
-                }}
-              </strong>
-
-              <span>
-                kg/dia
-              </span>
-
-            </div>
-
-            <mat-icon class="go-icon">
-              arrow_forward
-            </mat-icon>
-
-          </a>
-
-        } @empty {
-
-          <div class="panel-empty large">
-
-            <p>
-              Ainda não existem animais
-              com GMD calculado.
-            </p>
-
-          </div>
-
-        }
-
-      </div>
-
-    </section>
-
-
-    <section class="panel ranking-panel">
-
-      <div class="panel-header">
-
-        <div>
-
-          <span class="eyebrow">
-            ACOMPANHAMENTO
-          </span>
-
-          <h2>
-            Animais com menor GMD
-          </h2>
-
-          <p>
-            Priorize a avaliação dos animais
-            com menor ritmo de ganho ou perda de peso.
-          </p>
-
-        </div>
-
-        <mat-icon>
-          priority_high
-        </mat-icon>
-
-      </div>
-
-
-      <div class="ranking-list">
-
-        @for (
-          animal of desempenho.rankingAtencao;
-          track animal.animalId;
-          let posicao = $index
-        ) {
-
-          <a
-            class="ranking-row"
-            [routerLink]="[
-              '/app/animais',
-              animal.animalId
-            ]"
-          >
-
-            <span class="position warning">
-              {{ posicao + 1 }}
-            </span>
-
-            <div class="ranking-animal">
-
-              <strong>
-                {{ animal.identificacao }}
-              </strong>
-
-              <small>
-                {{ animal.rebanhoNome }}
-              </small>
-
-            </div>
-
-            <div class="ranking-meta">
-
-              <span>
-                Peso atual
-              </span>
-
-              <strong>
-                {{
-                  animal.pesoAtualKg
-                    | number:'1.0-1':'pt-BR'
-                }}
-                kg
-              </strong>
-
-            </div>
-
-            <div class="ranking-meta">
-
-              <span>
-                Ganho/perda
-              </span>
-
-              <strong
-                [class.negative]="
-                  (animal.ganhoPesoKg ?? 0) < 0
-                "
-              >
-                @if (
-                  (animal.ganhoPesoKg ?? 0) > 0
-                ) {
-                  +
-                }
-
-                {{
-                  animal.ganhoPesoKg
-                    | number:'1.0-1':'pt-BR'
-                }}
-                kg
-              </strong>
-
-            </div>
-
-            <div
-              class="ranking-value"
-              [class.negative]="
-                (animal.gmdKgDia ?? 0) < 0
-              "
-            >
-
-              <strong>
-
-                {{
-                  animal.gmdKgDia
-                    | number:'1.0-2':'pt-BR'
-                }}
-
-              </strong>
-
-              <span>
-                kg/dia
-              </span>
-
-            </div>
-
-            <mat-icon class="go-icon">
-              arrow_forward
-            </mat-icon>
-
-          </a>
-
-        } @empty {
-
-          <div class="panel-empty large">
-
-            <p>
-              Ainda não existem animais
-              com GMD calculado.
-            </p>
-
-          </div>
-
-        }
-
-      </div>
-
-    </section>
-
-
-    <!-- ========================================
-         TABELA POR REBANHO
-    ========================================= -->
-
-    <section class="panel herd-table-panel">
-
-      <div class="panel-header">
-
-        <div>
-
-          <span class="eyebrow">
-            REBANHOS
-          </span>
-
-          <h2>
-            Visão produtiva por lote
-          </h2>
-
-          <p>
-            Compare cobertura, peso, GMD
-            e ocorrências em uma única visão.
-          </p>
-
-        </div>
-
-        <mat-icon>
-          groups
-        </mat-icon>
-
-      </div>
-
-
-      @if (
-        desempenho.rebanhos.length > 0
-      ) {
-
-        <div class="table-wrap">
-
-          <table>
-
-            <thead>
-
-              <tr>
-                <th>Rebanho</th>
-                <th class="numeric">Ativos</th>
-                <th class="numeric">Com GMD</th>
-                <th class="numeric">Cobertura</th>
-                <th class="numeric">Peso médio</th>
-                <th class="numeric">GMD médio</th>
-                <th class="numeric">Em perda</th>
-                <th class="numeric">Pesagem atrasada</th>
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              @for (
-                rebanho of desempenho.rebanhos;
-                track rebanho.rebanhoId
-              ) {
-
-                <tr>
-
-                  <td>
-                    <strong class="herd-name">
-                      {{ rebanho.nome }}
-                    </strong>
-                  </td>
-
-                  <td class="numeric">
-                    {{ rebanho.animaisAtivos }}
-                  </td>
-
-                  <td class="numeric">
-                    {{ rebanho.animaisComGmd }}
-                  </td>
-
-                  <td class="numeric">
-
-                    {{
-                      rebanho.coberturaGmdPercentual
-                        | number:'1.0-0':'pt-BR'
-                    }}%
-
-                  </td>
-
-                  <td class="numeric">
-
-                    @if (
-                      rebanho.pesoMedioAtualKg !== null
-                    ) {
-
-                      {{
-                        rebanho.pesoMedioAtualKg
-                          | number:'1.0-1':'pt-BR'
-                      }}
-                      kg
-
-                    } @else {
-
-                      —
-
-                    }
-
-                  </td>
-
-                  <td class="numeric gmd-cell">
-
-                    @if (
-                      rebanho.gmdMedioKgDia !== null
-                    ) {
-
-                      <strong
-                        [class.negative]="
-                          rebanho.gmdMedioKgDia < 0
-                        "
-                      >
-
-                        {{
-                          rebanho.gmdMedioKgDia
-                            | number:'1.0-2':'pt-BR'
-                        }}
-
-                      </strong>
-
-                      kg/d
-
-                    } @else {
-
-                      —
-
-                    }
-
-                  </td>
-
-                  <td class="numeric">
-                    {{ rebanho.animaisEmPerda }}
-                  </td>
-
-                  <td class="numeric">
-                    {{
-                      rebanho.animaisSemPesagemRecente
-                    }}
-                  </td>
-
-                </tr>
-
+              } @else {
+                <div class="panel-empty">
+                  <mat-icon>query_stats</mat-icon>
+                  <h3>Sem dados para este indicador</h3>
+                  <p>
+                    Vincule um rebanho a um piquete com área válida e registre ao menos duas
+                    pesagens por animal para calcular o ganho.
+                  </p>
+                </div>
               }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      } @else {
-
-        <div class="panel-empty large">
-
-          <p>
-            Nenhum rebanho cadastrado.
+            </div>
+            <aside class="pasture-context">
+              <span class="eyebrow">LEITURA DA PASTAGEM</span>
+              <div>
+                <span>Área de pasto mapeada</span
+                ><strong>{{ pastos.areaTotalHa | number: '1.0-2' }} <small>ha</small></strong>
+              </div>
+              <div>
+                <span>Lotação média dos pastos</span
+                ><strong data-testid="lotacao-media"
+                  >{{ numero(pastos.uaPorHa) }} <small>UA/ha</small></strong
+                >
+              </div>
+              <p>
+                {{ pastos.animais }} animais em {{ pastos.ocupados }} piquetes.
+                {{ pastos.semAnimais }} piquetes sem animais vinculados.
+              </p>
+              @if (rebanhosSemPasto(); as quantidade) {
+                <p>
+                  {{ quantidade }} rebanho(s) ativo(s) fora deste comparativo por não estarem
+                  vinculados a pasto; podem estar em confinamento ou sem área.
+                </p>
+              }
+            </aside>
+          </div>
+          <div class="calculation-note">
+            <mat-icon>info_outline</mat-icon>
+            <p>
+              @if (metrica() === 'LOTACAO') {
+                <strong>UA/ha = peso vivo ÷ 450 ÷ hectares.</strong> A média usa toda a área dos
+                piquetes de pasto, inclusive os sem animais. A lotação atual não define a capacidade
+                de suporte do pasto.
+              } @else {
+                <strong>Ganho estimado/ha = GMD médio × animais com GMD ÷ hectares.</strong> Usa
+                somente os animais com cálculo válido, sem extrapolar para o lote inteiro. Os
+                intervalos entre pesagens podem variar. É uma estimativa do ritmo atual, não a
+                produção histórica do piquete.
+              }
+            </p>
+          </div>
+          <div class="table-wrap">
+            <table class="pasture-table">
+              <caption>
+                Comparação dos piquetes com os vínculos atuais de rebanhos
+              </caption>
+              <thead>
+                <tr>
+                  <th>Piquete / rebanho</th>
+                  <th class="numeric">Área (ha)</th>
+                  <th class="numeric">Animais</th>
+                  <th class="numeric">Cab./ha</th>
+                  <th class="numeric">UA/ha</th>
+                  <th class="numeric">GMD (kg/dia)</th>
+                  <th class="numeric">Com GMD</th>
+                  <th class="numeric">Ganho est.<br />kg/ha/dia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (piquete of piquetesOrdenados(); track piquete.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ piquete.nome }}</strong
+                      ><small>{{ piquete.rebanhoNome ?? 'Sem rebanho vinculado' }}</small>
+                    </td>
+                    <td class="numeric">{{ numero(piquete.areaHa) }}</td>
+                    <td class="numeric">{{ piquete.animais }}</td>
+                    <td class="numeric">{{ numero(piquete.cabecasPorHa) }}</td>
+                    <td class="numeric emphasis">{{ numero(piquete.uaPorHa) }}</td>
+                    <td class="numeric" [class.negative]="(piquete.gmdKgDia ?? 0) < 0">
+                      {{ numero(piquete.gmdKgDia) }}
+                    </td>
+                    <td class="numeric">
+                      @if (piquete.coberturaGmd !== null) {
+                        {{ piquete.animaisComGmd }} / {{ piquete.animais
+                        }}<small>{{ piquete.coberturaGmd | number: '1.0-0' }}% do lote</small>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td class="numeric" [class.negative]="(piquete.ganhoPorHaDia ?? 0) < 0">
+                      {{ numero(piquete.ganhoPorHaDia) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="table-footnote">
+            Confinamentos não entram no cálculo de pastagem. “—” indica dados insuficientes; zero
+            indica valor calculado igual a zero. Pesos e vínculos são os atuais.
           </p>
-
-        </div>
-
+        } @else {
+          <div class="panel-empty">
+            <mat-icon>grass</mat-icon>
+            <h3>Nenhum piquete de pasto cadastrado</h3>
+            <p>
+              Delimite os piquetes e vincule seus rebanhos em Gestão da fazenda para comparar a
+              lotação.
+            </p>
+            <a class="text-link" routerLink="/app/fazenda/area"
+              >Configurar pastagens <mat-icon>arrow_forward</mat-icon></a
+            >
+          </div>
+        }
       }
-
     </section>
-
+    @if (dados(); as desempenho) {
+      <div class="analysis-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">RITMO DE GANHO</span>
+              <h2>GMD por rebanho</h2>
+              <p>Todos os lotes com cálculo válido, a pasto ou em confinamento.</p>
+            </div>
+          </div>
+          @if (rebanhosComGmd().length > 0) {
+            <div class="chart-scroll">
+              <div
+                echarts
+                [options]="graficoGmd()"
+                [style.height.px]="260 + rebanhosComGmd().length * 24"
+                aria-label="GMD por rebanho"
+              ></div>
+            </div>
+            <p class="table-footnote">
+              Média dos GMDs individuais, calculados com as duas últimas pesagens válidas. Valores
+              negativos representam perda de peso.
+            </p>
+          } @else {
+            <div class="panel-empty">
+              <mat-icon>scale</mat-icon>
+              <p>Registre duas pesagens em datas distintas para começar a comparar os rebanhos.</p>
+            </div>
+          }
+        </section>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">PLANEJAMENTO</span>
+              <h2>Projeção de peso por lote</h2>
+              <p>Simulação mantendo o GMD médio atual.</p>
+            </div>
+          </div>
+          @if (desempenho.rebanhos.length > 0) {
+            <label class="projection-select" for="rebanho-projecao"
+              >Rebanho<select
+                id="rebanho-projecao"
+                [value]="rebanhoProjecao()?.rebanhoId ?? ''"
+                (change)="selecionarRebanho($event)"
+              >
+                @for (rebanho of desempenho.rebanhos; track rebanho.rebanhoId) {
+                  <option [value]="rebanho.rebanhoId">{{ rebanho.nome }}</option>
+                }
+              </select></label
+            >
+            @if (temProjecao()) {
+              <div
+                echarts
+                [options]="graficoProjecao()"
+                class="projection-chart"
+                aria-label="Simulação do peso em 30, 60 e 90 dias"
+              ></div>
+              <div class="projection-values">
+                <div>
+                  <span>+30 dias</span
+                  ><strong>{{ numero(rebanhoProjecao()!.pesoProjetado30DiasKg) }} kg</strong>
+                </div>
+                <div>
+                  <span>+60 dias</span
+                  ><strong>{{ numero(rebanhoProjecao()!.pesoProjetado60DiasKg) }} kg</strong>
+                </div>
+                <div>
+                  <span>+90 dias</span
+                  ><strong>{{ numero(rebanhoProjecao()!.pesoProjetado90DiasKg) }} kg</strong>
+                </div>
+              </div>
+              <p class="table-footnote">
+                GMD disponível para {{ rebanhoProjecao()!.animaisComGmd }} de
+                {{ rebanhoProjecao()!.animaisAtivos }} animais deste lote. Dieta, clima e manejo
+                podem alterar o peso futuro.
+              </p>
+            } @else {
+              <div class="panel-empty">
+                <p>Este rebanho ainda não possui dados suficientes para projetar o peso.</p>
+              </div>
+            }
+          } @else {
+            <div class="panel-empty"><p>Nenhum rebanho cadastrado.</p></div>
+          }
+        </section>
+      </div>
+      <footer class="analysis-footer">
+        <mat-icon>schedule</mat-icon>Indicadores de ganho calculados em
+        {{ desempenho.calculadoEm | date: 'dd/MM/yyyy HH:mm' }}.
+      </footer>
+    }
   }
-
 </div>

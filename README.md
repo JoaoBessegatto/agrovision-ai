@@ -106,6 +106,37 @@ Para desenvolvimento fora do Docker, `ng serve` continua chamando a API em
 `http://localhost:8080/api`. A configuração de build `docker` troca essa base por
 `/api`, sem substituições improvisadas no JavaScript compilado.
 
+## Dashboard e desempenho
+
+O Dashboard resume o plantel, as pesagens e a lotação dos pastos. Desempenho
+compara os piquetes por lotação e ganho estimado por hectare, apresenta o GMD
+dos rebanhos e permite selecionar um lote para simular seu peso em 30, 60 e 90
+dias. Os alertas ficam na Central de Alertas.
+
+Os indicadores usam os piquetes delimitados em Área da fazenda e os rebanhos
+atualmente vinculados a eles. Somente áreas do tipo **PASTO** entram na análise;
+confinamentos e rebanhos sem vínculo com pasto não entram na lotação das pastagens.
+
+- **Cabeças/ha:** animais ativos divididos pela área do piquete.
+- **UA/ha:** peso vivo dos animais ativos dividido por 450 kg e pela área em
+  hectares. A média da fazenda usa a soma dos pesos e a soma das áreas, incluindo
+  os piquetes sem animais, e não a média simples das taxas dos piquetes.
+- **Ganho estimado em kg/ha/dia:** GMD médio do rebanho × quantidade de animais
+  com GMD válido ÷ hectares. A tabela mostra a cobertura das pesagens. O cálculo
+  não extrapola o ganho para animais sem dados nem representa produção histórica
+  atribuída ao piquete; os vínculos são atuais e os intervalos de pesagem podem variar.
+
+“—” representa informação insuficiente, enquanto zero representa um cálculo
+válido igual a zero. A lotação atual não determina a capacidade de suporte:
+também seriam necessárias informações de forragem e manejo. A projeção de peso
+é uma simulação linear com o GMD atual, e não uma previsão garantida.
+
+Referência da unidade animal de 450 kg:
+[Embrapa — cálculo de UA/ha](https://cloud.cnpgc.embrapa.br/sac/2012/09/14/como-faco-para-calcular-quantos-ua%C2%B4sha-ou-lotacao-animal/).
+
+Na pasta `Front-end/agrovision-web`, execute `npm run test:pastagens` para
+verificar os cálculos, a separação de confinamentos e os casos sem dados.
+
 ## Teste integrado
 
 O workflow `Docker Compose` executa os quatro serviços em uma máquina temporária
