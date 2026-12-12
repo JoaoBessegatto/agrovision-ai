@@ -1,166 +1,109 @@
-# AgroVision AI — execução com Docker
+# AgroVision AI
 
-Na raiz do repositório, com Docker e Docker Compose instalados:
+Sistema de gestão de gado de corte desenvolvido como Trabalho de Graduação em Análise e Desenvolvimento de Sistemas na FATEC Araçatuba. Permite cadastrar fazendas, organizar rebanhos, registrar pesagens e acompanhar o ganho de peso e a lotação das pastagens.
 
-```bash
-docker compose up --build -d --wait
+Esta edição roda localmente com Docker Compose. **O primeiro acesso começa com o banco vazio.** O sistema cria as tabelas automaticamente e permite cadastrar uma conta sem chaves de mapa.
+
+## 1. Preparar o computador
+
+- **Windows** — instale e abra o [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) com o mecanismo de contêineres Linux. Use o PowerShell.
+- **Linux** — instale o [Docker Engine](https://docs.docker.com/engine/install/) com o [plugin Docker Compose](https://docs.docker.com/compose/install/linux/), ou use o Docker Desktop. Abra o terminal com um usuário que tenha acesso ao Docker.
+
+Confirme que o Docker está em execução e que o Compose está disponível.
+
+```sh
+docker info
+docker compose version
 ```
 
-| Serviço | Acesso |
-| --- | --- |
-| Angular | http://localhost:4200 |
-| API Java | http://localhost:4200/api (encaminhada pelo Nginx) |
-| Mailpit | http://localhost:8025 |
-| MySQL, para DBeaver | localhost:3307 |
+Use uma versão atual do Compose com suporte a `--wait` e ao BuildKit. A primeira execução precisa de internet para baixar as imagens e dependências. Java, Maven, Node.js, Angular CLI e MySQL são instalados dentro das imagens.
 
-Java, Maven, Node, Angular, MySQL e Mailpit são instalados/executados pelas
-imagens. A máquina que abre a aplicação precisa apenas do Docker e do navegador.
-O JavaScript do Angular é servido pelo Nginx e executado no navegador.
+## 2. Obter o código e criar o arquivo de configuração
 
-## Banco com os dados existentes
+[Baixe o ZIP desta entrega](https://github.com/JoaoBessegatto/agrovision-ai/archive/refs/heads/entrega/tcc.zip), extraia a pasta e abra o terminal onde estão `compose.yaml` e `.env.example`. Se já recebeu a pasta da banca, use essa mesma pasta.
 
-`docker/mysql-init/01-agrovision.sql` contém o backup já incluído nesta branch.
-Sua extensão foi corrigida de `.sq` para `.sql`, sem alterar o conteúdo. A
-imagem MySQL importa esse arquivo **na primeira inicialização de um volume vazio**.
-Use as contas e senhas da aplicação que já existiam no banco original.
+Quem preferir usar Git pode executar os dois comandos abaixo em vez de baixar o ZIP.
 
-O volume `mysql_data` preserva alterações entre reinicializações. A versão 8.4
-do MySQL foi mantida para compatibilidade com volumes já criados nesta branch.
-
-Se você já iniciou a versão anterior e o sistema abriu sem dados, o MySQL pode
-ter criado um volume antes de a extensão ser corrigida. Não apague o volume.
-No Linux/macOS, este comando importa o backup **somente se todas as tabelas
-estiverem sem registros**:
-
-```bash
-bash scripts/importar-banco-vazio.sh
+```sh
+git clone --depth 1 --branch entrega/tcc https://github.com/JoaoBessegatto/agrovision-ai.git agrovision-tcc
+cd agrovision-tcc
 ```
 
-O script pausa o back-end e o front-end para conferir o banco. Se encontrar
-qualquer registro, cancela a importação e não substitui os dados. Nesse caso,
-volte a iniciar com `docker compose up -d --wait` e confira qual cópia deseja usar.
-Uma falha de importação também mantém a aplicação parada para diagnóstico.
+Na primeira execução, copie o modelo conforme o sistema operacional. Se já houver um `.env`, preserve o arquivo para manter as configurações do banco.
 
-Outra opção, inclusive no Windows, é criar uma **cópia independente**, preservando
-o volume atual:
+**Windows · PowerShell**
 
-```bash
-docker compose down
-docker compose -p agrovision-demo up --build -d --wait
+```powershell
+Copy-Item .env.example .env
 ```
 
-Continue usando `-p agrovision-demo` para os comandos dessa cópia. Não use `down -v`
-para uma parada comum: a opção apaga volumes e todas as alterações feitas neles.
-
-## Configurações e mapas
-
-Use `.env.example` como referência. Se não existir `.env`, copie o exemplo:
+**Linux · terminal**
 
 ```bash
 cp .env.example .env
 ```
 
-No PowerShell: `Copy-Item .env.example .env`. Preserve configurações locais já
-preenchidas. `DB_PASSWORD` precisa corresponder à senha usada quando o volume
-MySQL foi criado; mudar a variável não altera a senha de um volume existente.
+Os valores de exemplo permitem uma demonstração local com dados fictícios. Para usar os mapas, veja a seção de configuração abaixo.
 
-Preencha no `.env` as chaves **públicas de navegador** `MAPBOX_ACCESS_TOKEN` e
-`MAPTILER_API_KEY`. Elas são entregues ao navegador e devem ter as permissões e
-origens adequadas ao uso local. Não use tokens secretos de servidor.
+## 3. Iniciar no Windows ou Linux
 
-Depois de mudar as chaves, basta recriar o front-end, sem recompilar a imagem:
-
-```bash
-docker compose up -d --force-recreate frontend
-```
-
-O arquivo `/runtime-config.js` é gerado na inicialização, carregado antes do
-Angular e servido sem cache. Chaves vazias permitem iniciar os demais módulos,
-mas não disponibilizam os mapas dos provedores. Mapas, imagens de satélite,
-geocodificação e fontes externas exigem internet; Docker não substitui esses serviços.
-
-As portas podem ser ajustadas por `APP_PORT`, `MAILPIT_PORT` e `MYSQL_PORT`.
-Se alterar a porta da interface, ajuste também `APP_FRONTEND_URL`, usada nos
-links de convite. O SMTP do back-end aponta para `mailpit:1025`, dentro do Compose.
-
-## Funcionamento e diagnóstico
-
-```bash
+```sh
+docker compose up --build -d --wait
 docker compose ps
-docker compose logs --tail=100 mysql backend frontend mailpit
-docker compose down
-docker compose up -d --wait
 ```
 
-O MySQL só fica saudável após finalizar a importação. O Java aguarda MySQL e
-Mailpit, e o Nginx aguarda a saúde da aplicação Java. O endpoint interno
-`/actuator/health` verifica a aplicação sem expor detalhes de infraestrutura.
+A primeira compilação pode levar alguns minutos. Aguarde os quatro serviços ficarem saudáveis (`healthy`).
 
-A API não ocupa a porta 8080 do computador: o Nginx encaminha `/api` para
-`backend:8080`. Os serviços publicados usam apenas `127.0.0.1`. Os nomes dos
-containers são gerados pelo Compose, evitando conflito com o antigo container
-isolado `agrovision-mailpit`. Se houver outro projeto usando 4200, 8025 ou 3307,
-pare esse projeto ou altere as portas no `.env`.
+| Serviço | Como acessar | Função |
+| --- | --- | --- |
+| Frontend | [localhost:4200](http://localhost:4200) | Interface Angular servida pelo Nginx |
+| Mailpit | [localhost:8025](http://localhost:8025) | Caixa de entrada local para os convites de funcionários |
+| Backend | Pelo caminho `/api` da aplicação | API Spring Boot com Java 21 |
+| MySQL | Rede interna do Compose | Banco de dados MySQL 8.4 |
 
-Para desenvolvimento fora do Docker, `ng serve` continua chamando a API em
-`http://localhost:8080/api`. A configuração de build `docker` troca essa base por
-`/api`, sem substituições improvisadas no JavaScript compilado.
+Somente a aplicação e a caixa de entrada têm portas publicadas no computador. Os convites ficam no Mailpit e não chegam a endereços de e-mail externos.
 
-## Dashboard e desempenho
+## 4. Testar o primeiro acesso
 
-O Dashboard resume o plantel, as pesagens e a lotação dos pastos. Desempenho
-compara os piquetes por lotação e ganho estimado por hectare, apresenta o GMD
-dos rebanhos e permite selecionar um lote para simular seu peso em 30, 60 e 90
-dias. Os alertas ficam na Central de Alertas.
+1. Abra [Criar conta](http://localhost:4200/cadastro), preencha o formulário e entre com o e-mail e a senha cadastrados.
+2. Complete o perfil de produtor e cadastre uma fazenda. Use dados fictícios para a avaliação.
+3. Na etapa de demarcação, escolha **Fazer depois** se estiver sem as chaves de mapa.
+4. Crie um rebanho e cadastre um animal com o peso inicial. Registre outra pesagem em uma data posterior para conferir a evolução do peso.
+5. Para testar um convite de funcionário, envie o convite na aplicação e abra a mensagem no [Mailpit](http://localhost:8025).
 
-Os indicadores usam os piquetes delimitados em Área da fazenda e os rebanhos
-atualmente vinculados a eles. Somente áreas do tipo **PASTO** entram na análise;
-confinamentos e rebanhos sem vínculo com pasto não entram na lotação das pastagens.
+## Configuração do .env
 
-- **Cabeças/ha:** animais ativos divididos pela área do piquete.
-- **UA/ha:** peso vivo dos animais ativos dividido por 450 kg e pela área em
-  hectares. A média da fazenda usa a soma dos pesos e a soma das áreas, incluindo
-  os piquetes sem animais, e não a média simples das taxas dos piquetes.
-- **Ganho estimado em kg/ha/dia:** GMD médio do rebanho × quantidade de animais
-  com GMD válido ÷ hectares. A tabela mostra a cobertura das pesagens. O cálculo
-  não extrapola o ganho para animais sem dados nem representa produção histórica
-  atribuída ao piquete; os vínculos são atuais e os intervalos de pesagem podem variar.
+| Variável | Uso |
+| --- | --- |
+| `APP_PORT` | Porta da aplicação, inicialmente `4200`. Também define a porta dos links de convite. |
+| `MAILPIT_PORT` | Porta da caixa de entrada, inicialmente `8025`. |
+| `DB_NAME` | Nome do banco criado no primeiro uso. |
+| `DB_USER` | Usuário da aplicação no MySQL. Escolha um nome diferente de `root`. |
+| `DB_PASSWORD` | Senha desse usuário, definida ao inicializar o banco. |
+| `JWT_SECRET` | Chave de assinatura dos tokens de acesso em Base64. Ao substituí-la, codifique pelo menos 32 bytes aleatórios. |
+| `MAPBOX_ACCESS_TOKEN` | Token público do [Mapbox](https://account.mapbox.com/access-tokens/), iniciado por `pk.`, para o mapa da fazenda. |
+| `MAPTILER_API_KEY` | Chave pública do [MapTiler](https://cloud.maptiler.com/account/keys/) para imagens de satélite. O mapa de piquetes usa as duas chaves. |
 
-“—” representa informação insuficiente, enquanto zero representa um cálculo
-válido igual a zero. A lotação atual não determina a capacidade de suporte:
-também seriam necessárias informações de forragem e manejo. A projeção de peso
-é uma simulação linear com o GMD atual, e não uma previsão garantida.
+As chaves dos mapas são opcionais para iniciar o sistema. Elas ficam visíveis no navegador. Use somente chaves públicas e, se houver restrição por origem, autorize a URL local da aplicação. Depois de preencher o `.env`, execute `docker compose up -d --wait` e recarregue a página.
 
-Referência da unidade animal de 450 kg:
-[Embrapa — cálculo de UA/ha](https://cloud.cnpgc.embrapa.br/sac/2012/09/14/como-faco-para-calcular-quantos-ua%C2%B4sha-ou-lotacao-animal/).
+Os valores do modelo são públicos e destinados a testes locais. Mantenha o `.env` fora do Git e do arquivo de entrega. Preserve `DB_NAME`, `DB_USER` e `DB_PASSWORD` ao reutilizar o banco. Alterar o arquivo não atualiza um usuário já criado no MySQL.
 
-Na pasta `Front-end/agrovision-web`, execute `npm run test:pastagens` para
-verificar os cálculos, a separação de confinamentos e os casos sem dados.
+## Parar, retomar e diagnosticar
 
-## Teste integrado
+Execute os comandos na pasta de `compose.yaml`.
 
-O workflow `Docker Compose` executa os quatro serviços em uma máquina temporária
-do GitHub Actions nos pushes para `feat/docker-compose`. Ele confere o backup,
-as rotas do Angular, a API autenticada, cadastro/login, fazenda, convite SMTP e
-persistência após recriar os containers. Os dados usados nesse teste são da
-cópia temporária; não há acesso ao banco do computador do desenvolvedor.
+| Objetivo | Comando |
+| --- | --- |
+| Parar e manter os dados | `docker compose down` |
+| Retomar com os mesmos dados | `docker compose up -d --wait` |
+| Recompilar após alterar o código | `docker compose up --build -d --wait` |
+| Conferir o estado dos serviços | `docker compose ps -a` |
+| Ver os últimos registros da API | `docker compose logs --tail=80 backend` |
+| Validar a configuração sem exibir senhas | `docker compose config -q` |
 
-Opcionalmente, com Python 3 instalado, execute apenas as verificações HTTP:
+- **Porta ocupada** — altere `APP_PORT` ou `MAILPIT_PORT` no `.env`, inicie novamente e use a nova porta no navegador.
+- **Variável obrigatória ausente** — confira se o arquivo se chama `.env`, sem a extensão `.txt`, e se está ao lado de `compose.yaml`.
+- **Falha na inicialização** — confira `docker compose ps -a` e consulte os registros do serviço com falha, por exemplo `docker compose logs --tail=80 mysql`. Evite compartilhar logs com credenciais.
+- **Mapa indisponível** — confirme as chaves, a conexão com a internet e a origem autorizada. Os demais módulos podem ser avaliados sem o mapa.
 
-```bash
-python3 scripts/smoke-docker.py
-```
-
-A opção `--write-test-data` também cria conta, produtor, fazenda e convite de
-teste. Use-a somente em uma cópia de teste. Ela não é necessária para iniciar
-ou utilizar a aplicação.
-
-## Entrega
-
-Entregue o código desta branch, o backup SQL e as configurações da demonstração
-juntos. Cada computador terá uma cópia independente dos dados. O primeiro build
-precisa de internet para baixar imagens e dependências.
-
-O backup existente inclui os usuários do sistema e seus hashes de senha. Evite
-distribuir dados pessoais reais além dos destinatários da demonstração; novos
-backups e credenciais particulares não devem ser publicados no GitHub.
+O Compose mantém o banco e as mensagens em volumes do projeto `agrovision-tcc`. **O comando `docker compose down -v` apaga os dois volumes e todos os dados locais dessa instalação.** Use-o apenas para reiniciar a demonstração do zero.

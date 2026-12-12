@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.sql
+*.sql.gz
+*.log
+.idea/
+.vscode/
+*.iml
+target/
+node_modules/
+dist/
+.angular/
+.DS_Store
+Thumbs.db
